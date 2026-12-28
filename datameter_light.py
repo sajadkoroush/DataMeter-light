@@ -174,10 +174,19 @@ class Overlay(Gtk.Window):
         except Exception:  # noqa: BLE001
             return None
 
+    def get_pos(self):
+        # get_position() returns (x, y) or (ok, x, y) depending on version.
+        pos = self.get_position()
+        if len(pos) == 3:
+            ok, x, y = pos
+            return (int(x), int(y)) if ok else None
+        return int(pos[0]), int(pos[1])
+
     def save_pos(self):
         try:
-            ok, x, y = self.get_position()
-            if ok:
+            pos = self.get_pos()
+            if pos is not None:
+                x, y = pos
                 os.makedirs(os.path.dirname(POS_FILE), exist_ok=True)
                 with open(POS_FILE, "w") as f:
                     f.write(f"{x} {y}\n")
@@ -187,9 +196,8 @@ class Overlay(Gtk.Window):
     def on_button_press(self, _w, event):
         if event.button != 1:
             return False
-        ok, wx, wy = self.get_position()
-        if not ok:
-            wx, wy = 0, 0
+        pos = self.get_pos()
+        wx, wy = pos if pos is not None else (0, 0)
         self._drag_dx = event.x_root - wx
         self._drag_dy = event.y_root - wy
         self._dragging = True
@@ -221,9 +229,9 @@ class Overlay(Gtk.Window):
             except Exception:  # noqa: BLE001
                 pass
             self.save_pos()
-            ok, x, y = self.get_position()
-            if ok:
-                log(f"moved to {x},{y}")
+            pos = self.get_pos()
+            if pos is not None:
+                log(f"moved to {pos[0]},{pos[1]}")
         return False
 
     def on_key(self, _w, event):
